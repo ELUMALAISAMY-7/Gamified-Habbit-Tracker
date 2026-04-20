@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LifeOS – Gamified Study System</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Rajdhani:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#07080f; --bg2:#0d0f1c; --bg3:#141728; --card:#111320;
+  --border:#1e2340; --border2:#2a3060;
+  --text:#e8ecff; --text2:#8892c8; --text3:#4a5280;
+  --accent:#00f5a0; --accent2:#00d4ff;
+  --red:#ff3864; --yellow:#ffd700; --purple:#a855f7; --orange:#ff6b35;
+  --glow:0 0 20px rgba(0,245,160,0.3); --glow-red:0 0 20px rgba(255,56,100,0.3);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Rajdhani',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 80% 40% at 20% 0%,rgba(0,245,160,.05) 0%,transparent 60%),radial-gradient(ellipse 60% 40% at 80% 100%,rgba(0,212,255,.05) 0%,transparent 60%);pointer-events:none;z-index:0}
+body::after{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(255,255,255,.015) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.015) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+
+/* NAV */
+nav{position:sticky;top:0;z-index:100;background:rgba(7,8,15,.93);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:60px}
+.logo{font-family:'Orbitron',monospace;font-weight:900;font-size:18px;letter-spacing:3px;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.logo span{color:var(--text2);-webkit-text-fill-color:var(--text2)}
+.nav-tabs{display:flex;gap:4px}
+.nav-tab{font-family:'Rajdhani',sans-serif;font-weight:600;font-size:13px;letter-spacing:1.5px;text-transform:uppercase;padding:8px 16px;border:none;background:transparent;color:var(--text3);cursor:pointer;border-radius:6px;transition:all .2s;position:relative}
+.nav-tab:hover{color:var(--text);background:var(--bg3)}
+.nav-tab.active{color:var(--accent);background:rgba(0,245,160,.08)}
+.nav-tab.active::after{content:'';position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:20px;height:2px;background:var(--accent);border-radius:2px}
+.nav-right{display:flex;align-items:center;gap:12px}
+.streak-badge{font-family:'Orbitron',monospace;font-size:14px;font-weight:700;color:var(--yellow);background:rgba(255,215,0,.1);border:1px solid rgba(255,215,0,.2);padding:6px 12px;border-radius:20px}
+.xp-badge{font-family:'Orbitron',monospace;font-size:12px;font-weight:700;color:var(--accent);background:rgba(0,245,160,.08);border:1px solid rgba(0,245,160,.2);padding:6px 12px;border-radius:20px}
+.today-date{font-family:'Space Mono',monospace;font-size:11px;color:var(--text3)}
+
+main{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:24px 20px}
+.page{display:none}
+.page.active{display:block;animation:fadeIn .3s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* CARDS */
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:22px;position:relative;overflow:hidden;margin-bottom:16px}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.08),transparent)}
+.section-label{font-family:'Orbitron',monospace;font-size:10px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--text3);margin-bottom:14px;display:flex;align-items:center;gap:10px}
+.section-label::after{content:'';flex:1;height:1px;background:var(--border)}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+
+/* PHASE BLOCK */
+.phase-block{border:1px solid var(--border);border-radius:14px;overflow:hidden;margin-bottom:16px}
+.phase-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--border)}
+.phase-title-text{font-family:'Orbitron',monospace;font-size:13px;font-weight:700;letter-spacing:2px}
+.phase-pts-pill{font-family:'Orbitron',monospace;font-size:13px;font-weight:900;padding:4px 12px;border-radius:20px}
+
+/* TASK ITEM */
+.task-item{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;margin-bottom:8px;transition:all .18s;cursor:pointer;user-select:none}
+.task-item:last-child{margin-bottom:0}
+.task-item:hover{border-color:var(--border2)}
+.task-item.done{background:rgba(0,245,160,.05);border-color:rgba(0,245,160,.25)}
+.task-check{width:22px;height:22px;border-radius:6px;border:2px solid var(--border2);background:transparent;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;transition:all .18s}
+.task-item.done .task-check{background:var(--accent);border-color:var(--accent);color:#000}
+.task-info{flex:1}
+.task-name{font-weight:600;font-size:15px}
+.task-detail{font-size:11px;color:var(--text3);font-family:'Space Mono',monospace;margin-top:2px}
+.task-pts-badge{font-family:'Orbitron',monospace;font-size:12px;font-weight:700;padding:3px 9px;border-radius:12px}
+
+/* PHASE LOCK STRIP */
+.phase-lock-strip{margin:0 16px 14px;border-radius:8px;padding:10px 14px;display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px}
+.pls-ok{background:rgba(0,245,160,.08);border:1px solid rgba(0,245,160,.25);color:var(--accent)}
+.pls-no{background:rgba(255,56,100,.07);border:1px solid rgba(255,56,100,.2);color:var(--red)}
+
+/* RESULT BANNER */
+.result-banner{border-radius:14px;padding:28px;text-align:center;margin-bottom:20px;animation:bannerPop .5s cubic-bezier(.34,1.56,.64,1)}
+@keyframes bannerPop{from{transform:scale(.88);opacity:0}to{transform:scale(1);opacity:1}}
+.result-banner.win{background:linear-gradient(135deg,rgba(0,245,160,.12),rgba(0,212,255,.08));border:2px solid rgba(0,245,160,.4)}
+.result-banner.lose{background:linear-gradient(135deg,rgba(255,56,100,.1),rgba(255,107,53,.06));border:2px solid rgba(255,56,100,.35)}
+.result-icon{font-size:52px;margin-bottom:10px}
+.result-text{font-family:'Orbitron',monospace;font-size:28px;font-weight:900;letter-spacing:4px}
+.result-banner.win .result-text{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.result-banner.lose .result-text{color:var(--red)}
+
+/* STAT CARD */
+.stat-card{background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:18px;text-align:center}
+.stat-value{font-family:'Orbitron',monospace;font-size:28px;font-weight:900;line-height:1;margin-bottom:6px}
+.stat-label{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--text3)}
+
+/* PROGRESS */
+.progress-bar{height:8px;background:var(--bg3);border-radius:100px;overflow:hidden;margin-top:6px;position:relative}
+.progress-fill{height:100%;border-radius:100px;transition:width .7s cubic-bezier(.4,0,.2,1)}
+
+/* XP BAR */
+.xp-bar{height:6px;background:var(--bg3);border-radius:100px;overflow:hidden;border:1px solid var(--border)}
+.xp-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:100px;transition:width 1s ease}
+
+/* BADGES */
+.badges-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.badge{background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:14px;text-align:center;transition:all .2s}
+.badge.earned{border-color:rgba(255,215,0,.4);background:rgba(255,215,0,.05);box-shadow:0 0 14px rgba(255,215,0,.1)}
+.badge.locked{opacity:.35;filter:grayscale(1)}
+.badge-icon{font-size:28px;margin-bottom:6px}
+.badge-name{font-family:'Orbitron',monospace;font-size:9px;font-weight:700;letter-spacing:1px;color:var(--text2)}
+.badge.earned .badge-name{color:var(--yellow)}
+
+/* WEEK */
+.wday{display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px;background:var(--bg3);border-radius:10px;border:1px solid var(--border);flex:1}
+.wday.win{border-color:rgba(0,245,160,.35);background:rgba(0,245,160,.05)}
+.wday.lose{border-color:rgba(255,56,100,.25);background:rgba(255,56,100,.04)}
+.wday-name{font-family:'Space Mono',monospace;font-size:10px;color:var(--text3)}
+.week-days-track{display:flex;gap:6px;flex-wrap:wrap}
+.week-chart{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.day-col{display:flex;flex-direction:column;align-items:center;gap:6px}
+.day-bar-wrap{height:80px;width:28px;background:var(--bg3);border-radius:6px;display:flex;align-items:flex-end;overflow:hidden;border:1px solid var(--border)}
+.day-bar{width:100%;border-radius:4px;transition:height .8s cubic-bezier(.4,0,.2,1)}
+.day-bar.win{background:linear-gradient(180deg,var(--accent),#00aa66)}
+.day-bar.lose{background:linear-gradient(180deg,var(--red),#aa2040)}
+.day-bar.empty{background:var(--border);height:4px !important}
+.day-name{font-family:'Space Mono',monospace;font-size:10px;color:var(--text3)}
+
+/* HISTORY */
+.history-row{display:grid;grid-template-columns:100px 50px 70px 80px 1fr;gap:10px;padding:10px 14px;border-bottom:1px solid var(--border);align-items:center;font-size:13px}
+.history-row.header{font-family:'Orbitron',monospace;font-size:9px;letter-spacing:1.5px;color:var(--text3)}
+.win-pill{display:inline-block;padding:3px 8px;border-radius:20px;font-size:10px;font-weight:700;font-family:'Orbitron',monospace}
+.win-pill.win{background:rgba(0,245,160,.15);color:var(--accent)}
+.win-pill.lose{background:rgba(255,56,100,.15);color:var(--red)}
+
+/* FORMS */
+.form-group{margin-bottom:14px}
+label{display:block;font-size:11px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--text2);margin-bottom:6px}
+input[type="text"],input[type="number"],textarea,select{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px 14px;color:var(--text);font-family:'Rajdhani',sans-serif;font-size:15px;font-weight:500;transition:all .2s;outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,245,160,.08)}
+textarea{resize:vertical;min-height:60px}
+select option{background:var(--bg3)}
+
+/* BUTTONS */
+.btn{font-family:'Orbitron',monospace;font-weight:700;font-size:10px;letter-spacing:2px;text-transform:uppercase;padding:10px 20px;border:none;border-radius:8px;cursor:pointer;transition:all .18s;display:inline-flex;align-items:center;gap:7px}
+.btn-primary{background:linear-gradient(135deg,var(--accent),#00c87a);color:#000}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:var(--glow)}
+.btn-secondary{background:var(--bg3);color:var(--text);border:1px solid var(--border2)}
+.btn-secondary:hover{border-color:var(--accent2);color:var(--accent2)}
+.btn-danger{background:rgba(255,56,100,.12);color:var(--red);border:1px solid rgba(255,56,100,.25)}
+.btn-ghost{background:transparent;color:var(--text3);border:1px solid var(--border)}
+.btn-ghost:hover{color:var(--text);border-color:var(--border2)}
+.btn-sm{padding:6px 12px;font-size:9px}
+.btn-icon{padding:7px;border-radius:7px}
+
+/* PLAN BUILDER */
+.plan-phase-wrap{border:1px solid var(--border);border-radius:14px;overflow:hidden;margin-bottom:16px}
+.plan-phase-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--border)}
+.plan-phase-body{padding:18px;background:var(--bg3)}
+.plan-task-row{display:flex;align-items:flex-start;gap:10px;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:8px}
+.plan-task-row:last-child{margin-bottom:0}
+.plan-task-inputs{flex:1;display:flex;flex-direction:column;gap:8px}
+.task-row-top{display:grid;grid-template-columns:1fr 90px;gap:8px;align-items:end}
+.add-task-row{display:flex;align-items:center;gap:10px;border:1px dashed var(--border2);border-radius:10px;padding:12px 14px;cursor:pointer;color:var(--text3);font-size:13px;font-weight:600;transition:all .18s;margin-bottom:8px}
+.add-task-row:hover{border-color:var(--accent2);color:var(--accent2)}
+
+/* COLOR DOTS */
+.color-dots{display:flex;gap:8px;flex-wrap:wrap}
+.color-dot{width:22px;height:22px;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:all .15s;flex-shrink:0}
+.color-dot.selected{border-color:#fff;transform:scale(1.25)}
+.color-picker-popup{position:absolute;top:30px;left:0;z-index:50;background:var(--card);border:1px solid var(--border2);border-radius:10px;padding:10px;display:none}
+
+/* LOCK NOTICE */
+.lock-notice{background:rgba(255,215,0,.06);border:1px solid rgba(255,215,0,.2);border-radius:10px;padding:12px 16px;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--yellow);margin-bottom:16px}
+
+/* OVERLOAD */
+.overload-row{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--border)}
+.overload-label{width:140px;font-size:13px;font-weight:600;color:var(--text2);flex-shrink:0}
+.overload-bars{flex:1}
+.trend-up{color:var(--accent);font-weight:700}
+.trend-down{color:var(--red);font-weight:700}
+.trend-same{color:var(--text3);font-weight:700}
+
+/* EMPTY STATE */
+.empty-state{text-align:center;padding:40px 20px;color:var(--text3)}
+.empty-state .icon{font-size:44px;margin-bottom:10px}
+.empty-state p{font-size:14px;line-height:1.6}
+
+/* TOAST */
+.toast{position:fixed;bottom:28px;right:28px;background:var(--card);border:1px solid var(--accent);border-radius:10px;padding:12px 18px;font-weight:600;font-size:14px;color:var(--accent);z-index:1000;transform:translateX(220px);opacity:0;transition:all .4s cubic-bezier(.34,1.56,.64,1);max-width:280px;box-shadow:var(--glow)}
+.toast.show{transform:translateX(0);opacity:1}
+
+/* MOBILE */
+@media(max-width:768px){
+  .grid-2,.grid-4{grid-template-columns:1fr}
+  .nav-tabs{display:none}
+  .mobile-nav{display:flex;position:fixed;bottom:0;left:0;right:0;background:rgba(7,8,15,.96);backdrop-filter:blur(20px);border-top:1px solid var(--border);padding:6px;z-index:100}
+  .mobile-nav .nav-tab{flex:1;font-size:9px;padding:6px 4px}
+  main{padding-bottom:76px}
+}
+@media(min-width:769px){.mobile-nav{display:none}}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">LIFE<span>OS</span></div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('dashboard')">⚡ Dashboard</button>
+    <button class="nav-tab" onclick="showPage('execute')">⚔️ Execute</button>
+    <button class="nav-tab" onclick="showPage('plan')">🌙 Plan</button>
+    <button class="nav-tab" onclick="showPage('weekly')">📊 Weekly</button>
+    <button class="nav-tab" onclick="showPage('history')">📋 History</button>
+  </div>
+  <div class="nav-right">
+    <div class="streak-badge" id="navStreak">🔥 0</div>
+    <div class="xp-badge" id="navXP">⚡ 0 XP</div>
+    <div class="today-date" id="todayDate"></div>
+  </div>
+</nav>
+
+<div class="mobile-nav">
+  <button class="nav-tab active" onclick="showPage('dashboard')">⚡<br>Dash</button>
+  <button class="nav-tab" onclick="showPage('execute')">⚔️<br>Execute</button>
+  <button class="nav-tab" onclick="showPage('plan')">🌙<br>Plan</button>
+  <button class="nav-tab" onclick="showPage('weekly')">📊<br>Weekly</button>
+  <button class="nav-tab" onclick="showPage('history')">📋<br>History</button>
+</div>
+
+<main>
+
+<!-- ═══ DASHBOARD ═══ -->
+<div id="page-dashboard" class="page active">
+  <div id="resultBanner"></div>
+  <div class="grid-4" id="dashStats" style="margin-bottom:16px"></div>
+  <div class="grid-2" style="margin-bottom:16px">
+    <div class="card">
+      <div class="section-label">Phase Summary</div>
+      <div id="dashPhaseSummary"></div>
+    </div>
+    <div class="card">
+      <div class="section-label">Today's XP</div>
+      <div style="display:flex;align-items:baseline;gap:10px;margin-bottom:14px">
+        <div id="dashTotalXp" style="font-family:'Orbitron',monospace;font-size:40px;font-weight:900;color:var(--yellow);line-height:1">0</div>
+        <div id="dashMaxXp" style="font-size:13px;color:var(--text3)">/ 0 pts today</div>
+      </div>
+      <div class="xp-bar" style="margin-bottom:12px"><div class="xp-fill" id="xpFill" style="width:0%"></div></div>
+      <div style="display:flex;justify-content:space-between;font-family:'Space Mono',monospace;font-size:11px;color:var(--text3);margin-bottom:16px">
+        <span>Total XP all-time</span>
+        <span id="totalXpAllTime" style="color:var(--accent)">0 XP</span>
+      </div>
+      <div style="display:flex;gap:20px">
+        <div style="text-align:center">
+          <div style="font-family:'Orbitron',monospace;font-size:30px;font-weight:900;color:var(--yellow)" id="dashStreak">0</div>
+          <div style="font-size:11px;letter-spacing:1px;color:var(--text3)">STREAK 🔥</div>
+        </div>
+        <div style="text-align:center">
+          <div style="font-family:'Orbitron',monospace;font-size:30px;font-weight:900;color:var(--orange)" id="dashBest">0</div>
+          <div style="font-size:11px;letter-spacing:1px;color:var(--text3)">BEST</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="card" style="margin-bottom:16px">
+    <div class="section-label">Achievements</div>
+    <div class="badges-grid" id="dashBadges"></div>
+  </div>
+  <div class="card">
+    <div class="section-label">Today's Tasks Overview</div>
+    <div id="dashTasksOverview"></div>
+  </div>
+</div>
+
+<!-- ═══ EXECUTE ═══ -->
+<div id="page-execute" class="page">
+  <div id="execEmpty" class="empty-state" style="display:none">
+    <div class="icon">🌙</div>
+    <p>No missions planned for today.<br>Head to <strong>🌙 Plan</strong> to build your phases!</p>
+  </div>
+  <div id="execContent"></div>
+  <div id="execFooter" style="display:none;text-align:center;margin-top:8px">
+    <button class="btn btn-danger btn-sm" onclick="resetDay()">🔄 Reset Today's Progress</button>
+  </div>
+</div>
+
+<!-- ═══ PLAN ═══ -->
+<div id="page-plan" class="page">
+  <div id="planLockedBanner" class="lock-notice" style="display:none">
+    ⚠️ You already have a plan saved for today. Edit freely or clear to restart.
+    <button class="btn btn-danger btn-sm" style="margin-left:auto;flex-shrink:0" onclick="clearTodayPlan()">Clear Today</button>
+  </div>
+  <div id="planPhases"></div>
+  <button class="btn btn-ghost" style="width:100%;justify-content:center;margin-bottom:16px" onclick="addPhase()">＋ Add Phase</button>
+  <div style="display:flex;gap:10px;justify-content:flex-end">
+    <button class="btn btn-danger btn-sm" onclick="clearBuilder()">Clear All</button>
+    <button class="btn btn-primary" onclick="savePlan()">💾 Save Plan</button>
+  </div>
+</div>
+
+<!-- ═══ WEEKLY ═══ -->
+<div id="page-weekly" class="page">
+  <div class="grid-2" style="margin-bottom:16px">
+    <div class="card">
+      <div class="section-label">This Week (Mon–Sun)</div>
+      <div class="week-days-track" id="weekDaysTrack"></div>
+      <div id="weekRewardBanner"></div>
+    </div>
+    <div class="card">
+      <div class="section-label">Weekly Chart</div>
+      <div class="week-chart" id="weekChart"></div>
+    </div>
+  </div>
+  <div class="card" style="margin-bottom:16px">
+    <div class="section-label">Progressive Overload</div>
+    <div id="overloadTable"></div>
+  </div>
+  <div class="card">
+    <div class="section-label">Achievements</div>
+    <div class="badges-grid" id="weeklyBadges"></div>
+  </div>
+</div>
+
+<!-- ═══ HISTORY ═══ -->
+<div id="page-history" class="page">
+  <div class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+      <div class="section-label" style="margin:0">Last 7 Days</div>
+      <button class="btn btn-danger btn-sm" onclick="clearHistory()">Clear History</button>
+    </div>
+    <div id="historyTable"></div>
+  </div>
+</div>
+
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+// ─────────────────────────────────────────────────────────────
+//  CONSTANTS
+// ─────────────────────────────────────────────────────────────
+const PHASE_COLORS = ['#ff3864','#00d4ff','#ffd700','#a855f7','#00f5a0','#ff6b35','#f472b6','#34d399'];
+const COLOR_NAMES  = ['Red','Cyan','Gold','Purple','Green','Orange','Pink','Teal'];
+const DEFAULT_THRESHOLD = 100;
+
+// ─────────────────────────────────────────────────────────────
+//  STORAGE
+// ─────────────────────────────────────────────────────────────
+function todayKey() { return new Date().toISOString().split('T')[0]; }
+
+function getState() {
+  const def = {
+    plans: {},      // date -> phases[]
+    progress: {},   // date -> { taskId: bool }
+    xp: 0, streak: 0, bestStreak: 0, lastWinDate: null,
+    achievements: { streak3:false, tasks10:false, consist7:false, firstWin:false }
+  };
+  try { return Object.assign(def, JSON.parse(localStorage.getItem('lifeos_v3')||'{}')); }
+  catch { return def; }
+}
+function saveState(s) { localStorage.setItem('lifeos_v3', JSON.stringify(s)); }
+
+function getTodayPlan()     { return getState().plans[todayKey()]    || null; }
+function getTodayProgress() { return getState().progress[todayKey()] || {}; }
+function saveTodayProgress(p) { const s=getState(); s.progress[todayKey()]=p; saveState(s); }
+
+// ─────────────────────────────────────────────────────────────
+//  POINTS
+// ─────────────────────────────────────────────────────────────
+function calcPhaseEarned(phase, progress) {
+  return phase.tasks.reduce((sum,t) => sum + (progress[t.id] ? t.points : 0), 0);
+}
+function calcDayStats(plan, progress) {
+  if (!plan) return { total:0, max:0, byPhase:[] };
+  const byPhase = plan.map(ph => {
+    const earned = calcPhaseEarned(ph, progress);
+    const max    = ph.tasks.reduce((s,t)=>s+t.points, 0);
+    return { id:ph.id, name:ph.name, color:ph.color, earned, max, threshold:ph.winThreshold||DEFAULT_THRESHOLD };
+  });
+  return { total:byPhase.reduce((s,p)=>s+p.earned,0), max:byPhase.reduce((s,p)=>s+p.max,0), byPhase };
+}
+function isPhaseWin(ph) { return ph.earned >= ph.threshold; }
+function isDayWin(plan, progress) {
+  if (!plan || !plan.length) return false;
+  return calcDayStats(plan,progress).byPhase.every(isPhaseWin);
+}
+
+// ─────────────────────────────────────────────────────────────
+//  NAVIGATION
+// ─────────────────────────────────────────────────────────────
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  document.querySelectorAll('.nav-tab').forEach(t=>{
+    t.classList.toggle('active', (t.getAttribute('onclick')||'').includes("'"+id+"'"));
+  });
+  ({dashboard:renderDashboard,execute:renderExecute,plan:renderPlan,weekly:renderWeekly,history:renderHistory}[id]||function(){})();
+}
+
+// ─────────────────────────────────────────────────────────────
+//  DASHBOARD
+// ─────────────────────────────────────────────────────────────
+function renderDashboard() {
+  updateNav();
+  const plan=getTodayPlan(), prog=getTodayProgress(), s=getState();
+  const {total,max,byPhase}=calcDayStats(plan,prog);
+  const win=isDayWin(plan,prog);
+  const anyDone=plan&&Object.values(prog).some(Boolean);
+
+  // Banner
+  const bn=document.getElementById('resultBanner');
+  bn.innerHTML = (plan&&anyDone)
+    ? (win
+        ? `<div class="result-banner win"><div class="result-icon">🏆</div><div class="result-text">VICTORY!</div><div style="color:var(--text2);margin-top:6px;font-size:14px">All phase thresholds cleared!</div></div>`
+        : `<div class="result-banner lose"><div class="result-icon">⚔️</div><div class="result-text">IN PROGRESS</div><div style="color:var(--text2);margin-top:6px;font-size:14px">Hit all phase targets to WIN the day</div></div>`)
+    : '';
+
+  // Stat cards
+  document.getElementById('dashStats').innerHTML=`
+    <div class="stat-card"><div class="stat-value" style="color:var(--accent)">${total}</div><div class="stat-label">Today PTS</div></div>
+    <div class="stat-card"><div class="stat-value" style="color:var(--yellow)">${s.xp}</div><div class="stat-label">Total XP</div></div>
+    <div class="stat-card"><div class="stat-value" style="color:var(--yellow)">${s.streak}🔥</div><div class="stat-label">Streak</div></div>
+    <div class="stat-card"><div class="stat-value" style="color:var(--accent2)">${plan?plan.length:0}</div><div class="stat-label">Phases</div></div>
+  `;
+
+  // Phase summary
+  const ps=document.getElementById('dashPhaseSummary');
+  if (!plan||!plan.length) {
+    ps.innerHTML='<div style="color:var(--text3);font-size:13px;text-align:center;padding:20px 0">No plan for today. Create one in 🌙 Plan!</div>';
+  } else {
+    ps.innerHTML=byPhase.map(ph=>{
+      const pct=ph.max>0?Math.min(100,(ph.earned/ph.max)*100):0;
+      const thPct=ph.max>0?Math.min(100,(ph.threshold/ph.max)*100):100;
+      return `<div style="margin-bottom:14px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px">
+          <span style="font-weight:700;font-size:14px">
+            <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${ph.color};margin-right:6px;vertical-align:middle"></span>
+            ${ph.name}
+          </span>
+          <span style="font-family:'Orbitron',monospace;font-size:12px;color:${isPhaseWin(ph)?'var(--accent)':'var(--text3)'}">${ph.earned}/${ph.threshold}</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" style="width:${pct}%;background:${ph.color}"></div>
+          <div style="position:absolute;top:0;bottom:0;left:${thPct}%;width:2px;background:rgba(255,255,255,0.3)"></div>
+        </div>
+        <div style="font-size:11px;margin-top:3px;color:${isPhaseWin(ph)?'var(--accent)':'var(--red)'}">
+          ${isPhaseWin(ph)?'✅ Reward Unlocked':'🔒 '+Math.max(0,ph.threshold-ph.earned)+' pts to unlock'}
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  // XP bar
+  document.getElementById('dashTotalXp').textContent=total;
+  document.getElementById('dashMaxXp').textContent=`/ ${max} pts today`;
+  document.getElementById('xpFill').style.width=max>0?Math.min(100,(total/max)*100)+'%':'0%';
+  document.getElementById('totalXpAllTime').textContent=s.xp+' XP';
+  document.getElementById('dashStreak').textContent=s.streak;
+  document.getElementById('dashBest').textContent=s.bestStreak;
+
+  renderBadges('dashBadges');
+
+  // Overview
+  const ov=document.getElementById('dashTasksOverview');
+  if (!plan||!plan.length) {
+    ov.innerHTML='<div class="empty-state"><div class="icon">📝</div><p>Plan your missions in the Plan tab!</p></div>';
+  } else {
+    ov.innerHTML=plan.map(ph=>`
+      <div style="margin-bottom:14px">
+        <div style="font-family:'Orbitron',monospace;font-size:11px;font-weight:700;letter-spacing:2px;color:${ph.color};margin-bottom:8px">${ph.name}${ph.timeSlot?` <span style="color:var(--text3);font-size:9px;font-weight:400">${ph.timeSlot}</span>`:''}</div>
+        ${ph.tasks.map(t=>`
+          <div class="task-item ${prog[t.id]?'done':''}" style="pointer-events:none">
+            <div class="task-check">${prog[t.id]?'✓':''}</div>
+            <div class="task-info">
+              <div class="task-name">${t.name}</div>
+              ${t.detail?`<div class="task-detail">${t.detail}</div>`:''}
+            </div>
+            <div class="task-pts-badge" style="background:${prog[t.id]?'rgba(0,245,160,.12)':'rgba(255,255,255,.04)'};color:${prog[t.id]?'var(--accent)':'var(--text3)'}">+${t.points}</div>
+          </div>`).join('')}
+      </div>`).join('');
+  }
+}
+
+// ─────────────────────────────────────────────────────────────
+//  EXECUTE
+// ─────────────────────────────────────────────────────────────
+function renderExecute() {
+  const plan=getTodayPlan(), prog=getTodayProgress();
+  if (!plan||!plan.length) {
+    document.getElementById('execEmpty').style.display='block';
+    document.getElementById('execContent').innerHTML='';
+    document.getElementById('execFooter').style.display='none';
+    return;
+  }
+  document.getElementById('execEmpty').style.display='none';
+  document.getElementById('execFooter').style.display='block';
+  const {byPhase}=calcDayStats(plan,prog);
+
+  document.getElementById('execContent').innerHTML=plan.map((ph,i)=>{
+    const pd=byPhase[i];
+    const phWin=isPhaseWin(pd);
+    return `
+    <div class="phase-block" style="border-color:${ph.color}33">
+      <div class="phase-head" style="background:${ph.color}0f;border-bottom-color:${ph.color}22">
+        <div>
+          <div class="phase-title-text" style="color:${ph.color}">${ph.name}</div>
+          ${ph.timeSlot?`<div style="font-size:11px;color:var(--text3);font-family:'Space Mono',monospace;margin-top:2px">${ph.timeSlot}</div>`:''}
+        </div>
+        <div class="phase-pts-pill" style="background:${ph.color}22;color:${ph.color}">${pd.earned} / ${pd.threshold} PTS</div>
+      </div>
+      <div style="padding:14px 16px">
+        ${ph.tasks.map(t=>`
+          <div class="task-item ${prog[t.id]?'done':''}" onclick="toggleTask('${t.id}')">
+            <div class="task-check">${prog[t.id]?'✓':''}</div>
+            <div class="task-info">
+              <div class="task-name">${t.name}</div>
+              ${t.detail?`<div class="task-detail">${t.detail}</div>`:''}
+            </div>
+            <div class="task-pts-badge" style="background:${prog[t.id]?'rgba(0,245,160,.12)':'rgba(255,255,255,.04)'};color:${prog[t.id]?'var(--accent)':'var(--text3)'}">+${t.points} PTS</div>
+          </div>`).join('')}
+      </div>
+      <div class="phase-lock-strip ${phWin?'pls-ok':'pls-no'}">
+        ${phWin
+          ?`✅ ${ph.rewardLabel||'Reward Unlocked!'}`
+          :`🔒 ${ph.lockLabel||'Reward Locked'} — need ${Math.max(0,pd.threshold-pd.earned)} more pts`}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleTask(id) {
+  const prog=getTodayProgress();
+  prog[id]=!prog[id];
+  saveTodayProgress(prog);
+  updateXPStreak();
+  checkAchievements();
+  renderExecute();
+  updateNav();
+  // find pts
+  const plan=getTodayPlan()||[];
+  let pts=0;
+  plan.forEach(ph=>ph.tasks.forEach(t=>{if(t.id===id)pts=t.points;}));
+  showToast(prog[id]?`+${pts} XP! ⚡`:'Task unchecked');
+}
+
+function resetDay() {
+  if(!confirm('Reset all progress for today?')) return;
+  saveTodayProgress({});
+  updateXPStreak();
+  renderExecute();
+  updateNav();
+  showToast('Day reset!');
+}
+
+// ─────────────────────────────────────────────────────────────
+//  PLAN BUILDER
+// ─────────────────────────────────────────────────────────────
+let BP = []; // builder phases (in-memory)
+
+function uid() { return Math.random().toString(36).slice(2,9); }
+
+function initBuilder() {
+  const existing=getTodayPlan();
+  BP = existing ? JSON.parse(JSON.stringify(existing)) : [];
+}
+
+function addPhase() {
+  const ci=BP.length%PHASE_COLORS.length;
+  BP.push({
+    id:uid(), name:'Phase '+(BP.length+1), color:PHASE_COLORS[ci],
+    timeSlot:'', winThreshold:DEFAULT_THRESHOLD,
+    rewardLabel:'Reward Unlocked!', lockLabel:'Reward Locked',
+    tasks:[]
+  });
+  renderBuilder();
+}
+
+function removePhase(pid) { BP=BP.filter(p=>p.id!==pid); renderBuilder(); }
+
+function addTask(pid) {
+  const ph=BP.find(p=>p.id===pid);
+  if(ph) { ph.tasks.push({id:uid(),name:'',detail:'',points:50}); renderBuilder(); }
+}
+
+function removeTask(pid,tid) {
+  const ph=BP.find(p=>p.id===pid);
+  if(ph) { ph.tasks=ph.tasks.filter(t=>t.id!==tid); renderBuilder(); }
+}
+
+function setPhaseColor(pid,color) {
+  const ph=BP.find(p=>p.id===pid);
+  if(ph) { ph.color=color; closeColorPickers(); renderBuilder(); }
+}
+
+function renderPlan() {
+  initBuilder();
+  document.getElementById('planLockedBanner').style.display=getTodayPlan()?'flex':'none';
+  renderBuilder();
+}
+
+function renderBuilder() {
+  const el=document.getElementById('planPhases');
+  if(!BP.length) {
+    el.innerHTML=`<div class="empty-state" style="border:1px dashed var(--border2);border-radius:14px;margin-bottom:16px">
+      <div class="icon">🗂️</div>
+      <p>No phases yet.<br>Click <strong>＋ Add Phase</strong> below to create your first study block!</p>
+    </div>`;
+    return;
+  }
+  el.innerHTML=BP.map((ph,pi)=>{
+    const totalPts=ph.tasks.reduce((s,t)=>s+t.points,0);
+    return `
+    <div class="plan-phase-wrap" style="border-color:${ph.color}44">
+      <div class="plan-phase-head" style="background:${ph.color}0d;border-bottom-color:${ph.color}22">
+        <div style="display:flex;align-items:center;gap:10px;flex:1;min-width:0">
+          <!-- color swatch + picker -->
+          <div style="position:relative;flex-shrink:0">
+            <div style="width:20px;height:20px;border-radius:50%;background:${ph.color};cursor:pointer;border:2px solid ${ph.color}88"
+              onclick="toggleCP('${ph.id}')"></div>
+            <div id="cp-${ph.id}" class="color-picker-popup">
+              <div class="color-dots">
+                ${PHASE_COLORS.map((c,ci)=>`
+                  <div class="color-dot${ph.color===c?' selected':''}" style="background:${c}"
+                    title="${COLOR_NAMES[ci]}"
+                    onclick="setPhaseColor('${ph.id}','${c}')"></div>`).join('')}
+              </div>
+            </div>
+          </div>
+          <!-- phase name -->
+          <input type="text" value="${esc(ph.name)}" placeholder="Phase name…"
+            style="flex:1;font-family:'Orbitron',monospace;font-size:13px;font-weight:700;color:${ph.color};background:transparent;border:none;outline:none;padding:0;min-width:0"
+            oninput="BP[${pi}].name=this.value">
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;flex-shrink:0">
+          <span style="font-family:'Orbitron',monospace;font-size:11px;color:var(--text3)">${totalPts} pts</span>
+          <button class="btn btn-danger btn-icon btn-sm" onclick="removePhase('${ph.id}')" title="Remove phase">✕</button>
+        </div>
+      </div>
+
+      <div class="plan-phase-body">
+        <!-- Phase settings -->
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:16px">
+          <div>
+            <label>⏰ Time Slot</label>
+            <input type="text" value="${esc(ph.timeSlot)}" placeholder="e.g. 07:00 – 13:00"
+              oninput="BP[${pi}].timeSlot=this.value">
+          </div>
+          <div>
+            <label>🎯 Win Threshold (pts)</label>
+            <input type="number" value="${ph.winThreshold}" min="1"
+              oninput="BP[${pi}].winThreshold=parseInt(this.value)||1">
+          </div>
+          <div>
+            <label>🏆 Unlock Message</label>
+            <input type="text" value="${esc(ph.rewardLabel)}" placeholder="Break Unlocked!"
+              oninput="BP[${pi}].rewardLabel=this.value">
+          </div>
+        </div>
+
+        <!-- Tasks -->
+        <div class="section-label" style="margin-bottom:10px">Tasks in this phase</div>
+        ${ph.tasks.map((t,ti)=>`
+          <div class="plan-task-row">
+            <div class="plan-task-inputs">
+              <div class="task-row-top">
+                <input type="text" value="${esc(t.name)}" placeholder="Task name…"
+                  oninput="BP[${pi}].tasks[${ti}].name=this.value">
+                <div style="display:flex;align-items:center;gap:6px">
+                  <input type="number" value="${t.points}" min="1" style="width:70px"
+                    oninput="BP[${pi}].tasks[${ti}].points=parseInt(this.value)||0">
+                  <span style="font-size:11px;color:var(--text3);flex-shrink:0">pts</span>
+                </div>
+              </div>
+              <input type="text" value="${esc(t.detail)}" placeholder="Detail / notes (optional)"
+                oninput="BP[${pi}].tasks[${ti}].detail=this.value">
+            </div>
+            <button class="btn btn-ghost btn-icon btn-sm" style="flex-shrink:0"
+              onclick="removeTask('${ph.id}','${t.id}')">✕</button>
+          </div>`).join('')}
+
+        <div class="add-task-row" onclick="addTask('${ph.id}')">
+          <span style="font-size:20px;line-height:1">＋</span> Add Task to this Phase
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleCP(pid) {
+  const el=document.getElementById('cp-'+pid);
+  if(!el) return;
+  const wasHidden=el.style.display==='none'||!el.style.display;
+  closeColorPickers();
+  if(wasHidden) el.style.display='block';
+}
+function closeColorPickers() {
+  document.querySelectorAll('.color-picker-popup').forEach(e=>e.style.display='none');
+}
+document.addEventListener('click',e=>{
+  if(!e.target.closest('.color-picker-popup')&&!e.target.closest('[style*="border-radius:50%"]')&&!e.target.classList.contains('color-dot'))
+    closeColorPickers();
+});
+
+function clearBuilder() {
+  if(!confirm('Clear all phases?')) return;
+  BP=[]; renderBuilder();
+}
+
+function clearTodayPlan() {
+  if(!confirm('Clear today\'s plan and progress?')) return;
+  const s=getState();
+  delete s.plans[todayKey()]; delete s.progress[todayKey()];
+  saveState(s); BP=[];
+  document.getElementById('planLockedBanner').style.display='none';
+  renderBuilder();
+  showToast('Plan cleared!');
+}
+
+function savePlan() {
+  for(const ph of BP){
+    if(!ph.name.trim()){showToast('Phase needs a name!',true);return;}
+    if(!ph.tasks.length){showToast(`"${ph.name}" has no tasks!`,true);return;}
+    for(const t of ph.tasks) if(!t.name.trim()){showToast('All tasks need a name!',true);return;}
+  }
+  if(!BP.length){showToast('Add at least one phase!',true);return;}
+  const s=getState();
+  s.plans[todayKey()]=JSON.parse(JSON.stringify(BP));
+  saveState(s);
+  document.getElementById('planLockedBanner').style.display='flex';
+  showToast('🎯 Plan saved! Missions locked in!');
+}
+
+// ─────────────────────────────────────────────────────────────
+//  WEEKLY
+// ─────────────────────────────────────────────────────────────
+function renderWeekly() {
+  const s=getState();
+  const today=new Date();
+  const dow=today.getDay();
+  const mon=new Date(today); mon.setDate(today.getDate()-(dow===0?6:dow-1));
+  const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  let wins=0; const wd=[];
+
+  for(let i=0;i<7;i++){
+    const d=new Date(mon); d.setDate(mon.getDate()+i);
+    const k=d.toISOString().split('T')[0];
+    const plan=s.plans[k]; const prog=s.progress[k]||{};
+    const win=plan?isDayWin(plan,prog):null;
+    const total=plan?calcDayStats(plan,prog).total:0;
+    if(win) wins++;
+    wd.push({day:days[i],win,total,k});
+  }
+
+  document.getElementById('weekDaysTrack').innerHTML=wd.map(d=>
+    `<div class="wday ${d.win===true?'win':d.win===false?'lose':''}">
+      <div class="wday-name">${d.day}</div>
+      <div style="font-size:18px">${d.win===true?'✅':d.win===false?'❌':'⬜'}</div>
+      <div style="font-family:'Space Mono',monospace;font-size:10px;color:var(--text3)">${d.total>0?d.total+'pts':'–'}</div>
+    </div>`
+  ).join('');
+
+  document.getElementById('weekRewardBanner').innerHTML = wins>=5
+    ? `<div style="margin-top:12px;background:rgba(0,245,160,.08);border:1px solid rgba(0,245,160,.25);border-radius:8px;padding:10px 14px;color:var(--accent);font-weight:700">🎉 Weekly Reward Unlocked! (${wins}/7 wins)</div>`
+    : `<div style="margin-top:12px;background:rgba(255,56,100,.07);border:1px solid rgba(255,56,100,.2);border-radius:8px;padding:10px 14px;color:var(--red);font-weight:700">❌ Reward Locked – need 5 wins (${wins}/7)</div>`;
+
+  const maxPts=Math.max(...wd.map(d=>d.total),1);
+  document.getElementById('weekChart').innerHTML=wd.map(d=>
+    `<div class="day-col">
+      <div class="day-bar-wrap">
+        <div class="day-bar ${d.win===true?'win':d.win===false?'lose':'empty'}" style="height:${d.total>0?Math.max(8,(d.total/maxPts)*80):4}px"></div>
+      </div>
+      <div class="day-name">${d.day}</div>
+      <div style="font-size:13px">${d.win===true?'✅':d.win===false?'❌':'–'}</div>
+    </div>`
+  ).join('');
+
+  // Overload
+  const lastMon=new Date(mon); lastMon.setDate(mon.getDate()-7);
+  let twT=0,lwT=0,twP=0,lwP=0,twPh=0,lwPh=0;
+  for(let i=0;i<7;i++){
+    const tw=new Date(mon); tw.setDate(mon.getDate()+i);
+    const lw=new Date(lastMon); lw.setDate(lastMon.getDate()+i);
+    const twk=tw.toISOString().split('T')[0];
+    const lwk=lw.toISOString().split('T')[0];
+    const tp=s.plans[twk]; const lp=s.plans[lwk];
+    const tpg=s.progress[twk]||{}; const lpg=s.progress[lwk]||{};
+    if(tp){tp.forEach(ph=>{ph.tasks.forEach(t=>{if(tpg[t.id]){twT++;twP+=t.points;}})});twPh+=tp.length;}
+    if(lp){lp.forEach(ph=>{ph.tasks.forEach(t=>{if(lpg[t.id]){lwT++;lwP+=t.points;}})});lwPh+=lp.length;}
+  }
+  const tr=(a,b)=>a>b?`<span class="trend-up">📈 +${a-b}</span>`:a<b?`<span class="trend-down">📉 -${b-a}</span>`:`<span class="trend-same">→ same</span>`;
+  document.getElementById('overloadTable').innerHTML=`
+    <div class="overload-row">
+      <div class="overload-label">✅ Tasks Done</div>
+      <div class="overload-bars">
+        <div style="font-family:'Space Mono',monospace;font-size:12px;color:var(--text3);margin-bottom:5px">Last: ${lwT} → This: ${twT} ${tr(twT,lwT)}</div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${Math.min(100,(twT/Math.max(twT,lwT,1))*100)}%;background:linear-gradient(90deg,var(--accent),#00c87a)"></div></div>
+      </div>
+    </div>
+    <div class="overload-row">
+      <div class="overload-label">⚡ Points Earned</div>
+      <div class="overload-bars">
+        <div style="font-family:'Space Mono',monospace;font-size:12px;color:var(--text3);margin-bottom:5px">Last: ${lwP} → This: ${twP} ${tr(twP,lwP)}</div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${Math.min(100,(twP/Math.max(twP,lwP,1))*100)}%;background:linear-gradient(90deg,var(--yellow),var(--orange))"></div></div>
+      </div>
+    </div>
+    <div class="overload-row" style="border-bottom:none">
+      <div class="overload-label">🗂️ Phases Planned</div>
+      <div class="overload-bars">
+        <div style="font-family:'Space Mono',monospace;font-size:12px;color:var(--text3);margin-bottom:5px">Last: ${lwPh} → This: ${twPh} ${tr(twPh,lwPh)}</div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${Math.min(100,(twPh/Math.max(twPh,lwPh,1))*100)}%;background:linear-gradient(90deg,var(--purple),var(--accent2))"></div></div>
+      </div>
+    </div>`;
+
+  renderBadges('weeklyBadges');
+}
+
+// ─────────────────────────────────────────────────────────────
+//  HISTORY
+// ─────────────────────────────────────────────────────────────
+function renderHistory() {
+  const s=getState();
+  const keys=Object.keys(s.plans).sort().reverse().slice(0,7);
+  if(!keys.length){
+    document.getElementById('historyTable').innerHTML='<div class="empty-state"><div class="icon">📋</div><p>No history yet. Complete your first day!</p></div>';
+    return;
+  }
+  const rows=keys.map(k=>{
+    const plan=s.plans[k]; const prog=s.progress[k]||{};
+    const {total,byPhase}=calcDayStats(plan,prog);
+    const win=isDayWin(plan,prog);
+    const done=plan.reduce((s,ph)=>s+ph.tasks.filter(t=>prog[t.id]).length,0);
+    const total_tasks=plan.reduce((s,ph)=>s+ph.tasks.length,0);
+    const dateStr=new Date(k).toLocaleDateString('en-US',{month:'short',day:'numeric'});
+    return `<div class="history-row">
+      <div style="font-family:'Space Mono',monospace;font-size:11px">${dateStr}</div>
+      <div>${done}/${total_tasks}</div>
+      <div><span class="win-pill ${win?'win':'lose'}">${win?'WIN':'LOSE'}</span></div>
+      <div style="font-family:'Orbitron',monospace;font-size:13px;color:var(--yellow)">${total}</div>
+      <div style="font-size:11px;color:var(--text3)">${byPhase.map(p=>`<span style="color:${p.color};font-family:'Orbitron',monospace;font-size:10px">${p.earned}</span>`).join(' | ')}</div>
+    </div>`;
+  });
+  document.getElementById('historyTable').innerHTML=`
+    <div class="history-row header"><div>DATE</div><div>TASKS</div><div>STATUS</div><div>PTS</div><div>BY PHASE</div></div>
+    ${rows.join('')}`;
+}
+
+function clearHistory(){
+  if(!confirm('Clear all history?'))return;
+  const s=getState(); s.plans={}; s.progress={};
+  saveState(s); renderHistory(); showToast('History cleared');
+}
+
+// ─────────────────────────────────────────────────────────────
+//  XP & STREAK
+// ─────────────────────────────────────────────────────────────
+function updateXPStreak() {
+  const s=getState();
+  let xp=0;
+  Object.keys(s.progress).forEach(k=>{
+    const plan=s.plans[k]; if(!plan)return;
+    xp+=calcDayStats(plan,s.progress[k]).total;
+  });
+  s.xp=xp;
+  const plan=getTodayPlan(), prog=getTodayProgress();
+  const win=isDayWin(plan,prog), key=todayKey();
+  if(win&&s.lastWinDate!==key){ s.streak=(s.streak||0)+1; s.bestStreak=Math.max(s.streak,s.bestStreak||0); s.lastWinDate=key; }
+  else if(!win&&s.lastWinDate===key){ s.streak=Math.max(0,(s.streak||1)-1); s.lastWinDate=null; }
+  saveState(s);
+}
+
+// ─────────────────────────────────────────────────────────────
+//  ACHIEVEMENTS
+// ─────────────────────────────────────────────────────────────
+const BADGES=[
+  {id:'streak3',icon:'🔥',name:'3-Day Streak',desc:'Win 3 days in a row'},
+  {id:'tasks10',icon:'⚔️',name:'10 Tasks Done',desc:'Complete 10 tasks total'},
+  {id:'consist7',icon:'🧠',name:'7-Day Win',desc:'Win 7 days total'},
+  {id:'firstWin',icon:'🚀',name:'First Victory',desc:'Win your first day'},
+];
+
+function checkAchievements(){
+  const s=getState(); let changed=false;
+  if(s.streak>=3&&!s.achievements.streak3){s.achievements.streak3=true;changed=true;showToast('🔥 Achievement: 3-Day Streak!');}
+  if(s.bestStreak>=7&&!s.achievements.consist7){s.achievements.consist7=true;changed=true;showToast('🧠 Achievement: 7-Day Consistency!');}
+  let td=0; Object.values(s.progress).forEach(p=>td+=Object.values(p).filter(Boolean).length);
+  if(td>=10&&!s.achievements.tasks10){s.achievements.tasks10=true;changed=true;showToast('⚔️ Achievement: 10 Tasks Completed!');}
+  if(isDayWin(getTodayPlan(),getTodayProgress())&&!s.achievements.firstWin){s.achievements.firstWin=true;changed=true;showToast('🚀 Achievement: First Victory!');}
+  if(changed)saveState(s);
+}
+
+function renderBadges(id){
+  const s=getState();
+  document.getElementById(id).innerHTML=BADGES.map(b=>
+    `<div class="badge ${s.achievements[b.id]?'earned':'locked'}">
+      <div class="badge-icon">${b.icon}</div>
+      <div class="badge-name">${b.name}</div>
+      <div style="font-size:10px;color:var(--text3);margin-top:3px">${b.desc}</div>
+    </div>`
+  ).join('');
+}
+
+// ─────────────────────────────────────────────────────────────
+//  NAV & TOAST
+// ─────────────────────────────────────────────────────────────
+function updateNav(){
+  const s=getState(), d=new Date();
+  document.getElementById('navStreak').textContent=`🔥 ${s.streak}`;
+  document.getElementById('navXP').textContent=`⚡ ${s.xp} XP`;
+  document.getElementById('todayDate').textContent=d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+}
+
+function showToast(msg,err=false){
+  const t=document.getElementById('toast');
+  t.textContent=msg;
+  t.style.borderColor=err?'var(--red)':'var(--accent)';
+  t.style.color=err?'var(--red)':'var(--accent)';
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3000);
+}
+
+function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// ─────────────────────────────────────────────────────────────
+//  INIT
+// ─────────────────────────────────────────────────────────────
+updateNav();
+renderDashboard();
+</script>
+</body>
+</html>
